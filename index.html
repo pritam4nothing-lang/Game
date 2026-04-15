@@ -1,0 +1,444 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiles Game</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(255,255,255,0.08);
+      --panel-border: rgba(255,255,255,0.12);
+      --text: #f5f7ff;
+      --muted: rgba(245,247,255,0.72);
+      --safe: #2ecc71;
+      --bomb: #ff4d4d;
+      --tile: #1f2740;
+      --tile-hover: #2a3557;
+      --glow: 0 0 30px rgba(120,150,255,0.15);
+    }* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top, rgba(72,104,255,0.18), transparent 35%),
+    radial-gradient(circle at bottom, rgba(255,77,77,0.12), transparent 30%),
+    linear-gradient(180deg, #05070d 0%, var(--bg) 100%);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.app {
+  width: min(100%, 760px);
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 24px;
+  box-shadow: var(--glow);
+  padding: 20px;
+  backdrop-filter: blur(14px);
+}
+
+.topbar {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  letter-spacing: 0.5px;
+}
+
+.subtitle {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.stats {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.chip {
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.10);
+  color: var(--text);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.panel {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+button {
+  appearance: none;
+  border: none;
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.2s ease;
+}
+
+button:hover { transform: translateY(-1px); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+.go { background: linear-gradient(135deg, #4f7cff, #7b5cff); }
+.reset { background: linear-gradient(135deg, #313a57, #20263a); }
+.new { background: linear-gradient(135deg, #ff8a3d, #ff5f6d); }
+
+.message {
+  min-height: 24px;
+  font-size: 1rem;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+.board-wrap {
+  margin-top: 12px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(110px, 1fr));
+  gap: 14px;
+}
+
+.row-label {
+  grid-column: 1 / -1;
+  color: rgba(245,247,255,0.65);
+  font-size: 0.85rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding-top: 4px;
+  margin-top: 4px;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1.25 / 1;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--tile), #151c30);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 12px 30px rgba(0,0,0,0.26);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  overflow: hidden;
+  min-height: 86px;
+}
+
+.tile:hover { background: linear-gradient(180deg, var(--tile-hover), #1b2440); transform: translateY(-2px); }
+.tile.revealed { cursor: default; }
+.tile.locked { pointer-events: none; }
+
+.tile.safe {
+  background: linear-gradient(180deg, rgba(46,204,113,0.30), rgba(20,68,40,0.95));
+  border-color: rgba(46,204,113,0.65);
+}
+
+.tile.bomb {
+  background: linear-gradient(180deg, rgba(255,77,77,0.34), rgba(74,16,16,0.96));
+  border-color: rgba(255,77,77,0.65);
+}
+
+.tile .hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  opacity: 0.8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.footer-note {
+  margin-top: 14px;
+  color: rgba(245,247,255,0.55);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.winner {
+  color: #7dffb0;
+  font-weight: 800;
+}
+
+@media (max-width: 560px) {
+  .app { padding: 16px; border-radius: 20px; }
+  .controls { align-items: flex-start; }
+  .buttons { width: 100%; }
+  button { flex: 1 1 auto; }
+  .board { gap: 12px; }
+  .tile { min-height: 72px; border-radius: 16px; }
+}
+
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <div>
+        <h1>💣 Tiles Game</h1>
+        <div class="subtitle">One hidden bomb per row. Choose wisely and survive till the end.</div>
+      </div>
+      <div class="stats">
+        <div class="chip" id="rowChip">Row: 1 / 5</div>
+        <div class="chip" id="statusChip">Status: Waiting</div>
+      </div>
+    </div><section class="panel">
+  <div class="controls">
+    <div class="buttons">
+      <button class="go" id="goBtn">GO</button>
+      <button class="reset" id="resetBtn" disabled>Reset Round</button>
+      <button class="new" id="newBtn">New Game</button>
+    </div>
+  </div>
+
+  <div id="message" class="message">Press GO to hide the bombs and begin.</div>
+
+  <div class="board-wrap">
+    <div id="board" class="board" aria-label="Tiles game board"></div>
+  </div>
+
+  <div class="footer-note">
+    Tip: each row has one safe tile and one bomb. The bomb is hidden until you click. Finish all rows to win.
+  </div>
+</section>
+
+  </main>  <script>
+    const ROWS = 5;
+    const COLS = 2;
+
+    const board = document.getElementById('board');
+    const message = document.getElementById('message');
+    const rowChip = document.getElementById('rowChip');
+    const statusChip = document.getElementById('statusChip');
+    const goBtn = document.getElementById('goBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const newBtn = document.getElementById('newBtn');
+
+    let bombs = [];
+    let currentRow = 0;
+    let gameActive = false;
+    let locked = false;
+
+    function randBomb() {
+      return Math.floor(Math.random() * COLS);
+    }
+
+    function setMessage(text, accent = false) {
+      message.innerHTML = accent ? text : escapeHtml(text);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function updateHud() {
+      rowChip.textContent = `Row: ${Math.min(currentRow + 1, ROWS)} / ${ROWS}`;
+      if (!gameActive) {
+        statusChip.textContent = 'Status: Waiting';
+      } else if (locked) {
+        statusChip.textContent = 'Status: Revealing';
+      } else {
+        statusChip.textContent = 'Status: Playing';
+      }
+    }
+
+    function buildBoard() {
+      board.innerHTML = '';
+      for (let r = 0; r < ROWS; r++) {
+        const rowLabel = document.createElement('div');
+        rowLabel.className = 'row-label';
+        rowLabel.textContent = `Row ${r + 1}`;
+        board.appendChild(rowLabel);
+
+        for (let c = 0; c < COLS; c++) {
+          const tile = document.createElement('button');
+          tile.className = 'tile';
+          tile.type = 'button';
+          tile.dataset.row = r;
+          tile.dataset.col = c;
+          tile.setAttribute('aria-label', `Row ${r + 1} tile ${c + 1}`);
+          tile.innerHTML = '<span class="hint">Pick</span>';
+          tile.addEventListener('click', onTileClick);
+          board.appendChild(tile);
+        }
+      }
+    }
+
+    function startGame() {
+      bombs = Array.from({ length: ROWS }, () => randBomb());
+      currentRow = 0;
+      gameActive = true;
+      locked = false;
+      resetTiles();
+      updateLocks();
+      updateHud();
+      goBtn.disabled = true;
+      resetBtn.disabled = false;
+      setMessage('Game started. Choose one tile in each row.');
+    }
+
+    function resetTiles() {
+      const tiles = [...document.querySelectorAll('.tile')];
+      tiles.forEach(tile => {
+        tile.classList.remove('safe', 'bomb', 'revealed', 'locked');
+        tile.disabled = false;
+        tile.innerHTML = '<span class="hint">Pick</span>';
+      });
+    }
+
+    function updateLocks() {
+      const tiles = [...document.querySelectorAll('.tile')];
+      tiles.forEach(tile => {
+        const row = Number(tile.dataset.row);
+        const isActiveRow = row === currentRow;
+        tile.classList.toggle('locked', !gameActive || locked || !isActiveRow);
+        tile.disabled = !gameActive || locked || !isActiveRow;
+      });
+    }
+
+    function revealRow(row) {
+      const tiles = [...document.querySelectorAll(`.tile[data-row="${row}"]`)];
+      tiles.forEach(tile => {
+        const col = Number(tile.dataset.col);
+        const isBomb = col === bombs[row];
+        tile.classList.add('revealed');
+        tile.classList.add(isBomb ? 'bomb' : 'safe');
+        tile.innerHTML = isBomb ? '💣' : '✅';
+        tile.disabled = true;
+      });
+    }
+
+    function onTileClick(e) {
+      if (!gameActive || locked) return;
+
+      const tile = e.currentTarget;
+      const row = Number(tile.dataset.row);
+      const col = Number(tile.dataset.col);
+      if (row !== currentRow) return;
+
+      locked = true;
+      updateHud();
+      updateLocks();
+
+      const isBomb = col === bombs[row];
+      revealRow(row);
+
+      if (isBomb) {
+        setMessage(`Boom! You hit the bomb on row ${row + 1}. Press New Game to try again.`, true);
+        statusChip.textContent = 'Status: Eliminated';
+        gameActive = false;
+        goBtn.disabled = false;
+        resetBtn.disabled = true;
+        return;
+      }
+
+      setMessage(`Safe! Row ${row + 1} cleared. Move to the next row.`);
+      currentRow += 1;
+      locked = false;
+
+      if (currentRow >= ROWS) {
+        gameActive = false;
+        statusChip.textContent = 'Status: Winner';
+        setMessage('<span class="winner">Winner!</span> You cleared every row.', true);
+        goBtn.disabled = false;
+        resetBtn.disabled = true;
+        updateLocks();
+        return;
+      }
+
+      updateHud();
+      updateLocks();
+    }
+
+    function softReset() {
+      if (!bombs.length) return;
+      currentRow = 0;
+      gameActive = true;
+      locked = false;
+      resetTiles();
+      updateLocks();
+      updateHud();
+      setMessage('Round reset. Same bomb layout, fresh start.');
+      goBtn.disabled = true;
+      resetBtn.disabled = false;
+    }
+
+    function newGame() {
+      bombs = [];
+      currentRow = 0;
+      gameActive = false;
+      locked = false;
+      buildBoard();
+      updateLocks();
+      updateHud();
+      setMessage('Press GO to hide the bombs and begin.');
+      goBtn.disabled = false;
+      resetBtn.disabled = true;
+      statusChip.textContent = 'Status: Waiting';
+    }
+
+    goBtn.addEventListener('click', () => {
+      if (!bombs.length) {
+        buildBoard();
+        startGame();
+        return;
+      }
+      startGame();
+    });
+
+    resetBtn.addEventListener('click', softReset);
+    newBtn.addEventListener('click', newGame);
+
+    buildBoard();
+    newGame();
+  </script></body>
+  </html>
