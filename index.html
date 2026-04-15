@@ -2,65 +2,67 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tiles Game</title>
+  <title>Squid Mini Games</title>
   <style>
     :root {
-      --bg: #070b14;
-      --panel: rgba(255,255,255,0.08);
+      --bg: #06080f;
+      --panel: rgba(255,255,255,0.07);
       --panel-border: rgba(255,255,255,0.12);
-      --text: #f5f7ff;
-      --muted: rgba(245,247,255,0.72);
-      --safe: #2ecc71;
-      --bomb: #ff4d4d;
+      --text: #f4f7ff;
+      --muted: rgba(244,247,255,0.72);
+      --green: #31d27c;
+      --red: #ff4f57;
+      --blue: #5b7cff;
+      --orange: #ff8c42;
+      --shadow: 0 20px 50px rgba(0,0,0,0.35);
       --tile: #1f2740;
       --tile-hover: #2a3557;
-      --glow: 0 0 30px rgba(120,150,255,0.15);
     }* { box-sizing: border-box; }
-
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at top, rgba(72,104,255,0.18), transparent 35%),
-    radial-gradient(circle at bottom, rgba(255,77,77,0.12), transparent 30%),
-    linear-gradient(180deg, #05070d 0%, var(--bg) 100%);
-  color: var(--text);
-  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 18px;
+  background:
+    radial-gradient(circle at top, rgba(91,124,255,0.18), transparent 34%),
+    radial-gradient(circle at bottom, rgba(255,79,87,0.14), transparent 28%),
+    linear-gradient(180deg, #05070b 0%, var(--bg) 100%);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
 }
 
 .app {
-  width: min(100%, 760px);
+  width: min(100%, 920px);
   background: var(--panel);
   border: 1px solid var(--panel-border);
   border-radius: 24px;
-  box-shadow: var(--glow);
   padding: 20px;
-  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
 }
 
-.topbar {
+.top {
   display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: 14px;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
   margin-bottom: 18px;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(1.6rem, 3vw, 2.4rem);
-  letter-spacing: 0.5px;
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+  letter-spacing: 0.4px;
 }
 
 .subtitle {
   margin-top: 6px;
   color: var(--muted);
   font-size: 0.95rem;
+  line-height: 1.45;
 }
 
 .stats {
@@ -74,36 +76,594 @@ h1 {
   padding: 10px 14px;
   border-radius: 999px;
   background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(255,255,255,0.10);
-  color: var(--text);
+  border: 1px solid rgba(255,255,255,0.1);
   font-size: 0.95rem;
   white-space: nowrap;
 }
 
-.panel {
+.screen { display: none; }
+.screen.active { display: block; }
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.card {
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 20px;
-  padding: 16px;
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.18);
 }
 
-.controls {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
 }
 
-.buttons {
+.card p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.btn-row {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
 }
 
 button {
-  appearance: none;
+  border: none;
+  border-radius: 14px;
+  padding: 13px 18px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+button:hover { transform: translateY(-1px); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.go { background: linear-gradient(135deg, #4f7cff, #6c55ff); }
+.continue { background: linear-gradient(135deg, #20c36e, #14a85b); }
+.restart { background: linear-gradient(135deg, #ff8c42, #ff5e6b); }
+.back { background: linear-gradient(135deg, #313a57, #20263a); }
+.tilebtn { background: linear-gradient(135deg, #5567ff, #8b5cff); }
+
+.subscreen-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.subscreen-title h2 { margin: 0; font-size: 1.4rem; }
+
+.game-panel {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 22px;
+  padding: 16px;
+}
+
+.message {
+  min-height: 24px;
+  color: var(--muted);
+  font-size: 0.98rem;
+  margin: 10px 0 0;
+}
+
+/* Tiles Game */
+.tiles-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(110px, 1fr));
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.row-label {
+  grid-column: 1 / -1;
+  color: rgba(244,247,255,0.65);
+  font-size: 0.85rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding-top: 4px;
+  margin-top: 4px;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1.25 / 1;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--tile), #151c30);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 12px 30px rgba(0,0,0,0.26);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  overflow: hidden;
+  min-height: 86px;
+}
+.tile:hover { background: linear-gradient(180deg, var(--tile-hover), #1b2440); transform: translateY(-2px); }
+.tile.revealed { cursor: default; }
+.tile.locked { pointer-events: none; }
+.tile.safe { background: linear-gradient(180deg, rgba(46,204,113,0.30), rgba(20,68,40,0.95)); border-color: rgba(46,204,113,0.65); }
+.tile.bomb { background: linear-gradient(180deg, rgba(255,77,77,0.34), rgba(74,16,16,0.96)); border-color: rgba(255,77,77,0.65); }
+.tile .hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  opacity: 0.8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tiles-hud, .rlgl-hud {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* RLGL */
+.stage {
+  border-radius: 22px;
+  border: 1px solid rgba(255,255,255,0.1);
+  overflow: hidden;
+  min-height: 360px;
+  position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.06));
+}
+.sky {
+  position: absolute;
+  inset: 0;
+  transition: background 0.35s ease;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(255,255,255,0.18), transparent 10%),
+    linear-gradient(180deg, rgba(61,120,255,0.22), rgba(10,16,30,0.92));
+}
+.sky.red {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(255,255,255,0.16), transparent 10%),
+    linear-gradient(180deg, rgba(255,79,87,0.28), rgba(35,7,10,0.95));
+}
+.ground {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 120px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.04), rgba(0,0,0,0.14)),
+    linear-gradient(180deg, #172137, #0e1424);
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.track {
+  position: absolute;
+  left: 8%; right: 8%; bottom: 88px;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.18), rgba(255,255,255,0.08));
+}
+.runner {
+  position: absolute;
+  left: 10%; bottom: 100px;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(180deg, #f7f9ff, #cfd9ff);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  transition: transform 0.22s ease, left 0.22s ease, background 0.2s ease;
+}
+.runner::before {
+  content: ''; position: absolute; inset: 7px; border-radius: 50%; background: rgba(0,0,0,0.16);
+}
+.runner.move { transform: translateX(10px) scale(1.02); }
+.runner.safe { background: linear-gradient(180deg, #fff, #7ff0b2); }
+.runner.caught { background: linear-gradient(180deg, #fff, #ff9ea4); }
+.lamp {
+  position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+  width: min(86%, 420px);
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(0,0,0,0.18);
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.22);
+}
+.signal {
+  font-size: clamp(2rem, 6vw, 4rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.signal.green { color: #7ff0b2; }
+.signal.red { color: #ff8b92; }
+.status {
+  margin-top: 8px;
+  color: rgba(244,247,255,0.84);
+  line-height: 1.45;
+  font-size: 0.98rem;
+}
+.flash {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: rgba(255,255,255,0.14); transition: opacity 0.12s ease;
+}
+.flash.show { opacity: 1; }
+
+.note {
+  margin-top: 14px;
+  color: rgba(244,247,255,0.6);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.winner { color: #7dffb0; font-weight: 800; }
+
+@media (max-width: 560px) {
+  .app { padding: 16px; border-radius: 20px; }
+  .stage { min-height: 330px; }
+  .tiles-board { gap: 12px; }
+  .tile { min-height: 72px; border-radius: 16px; }
+  button { flex: 1 1 100%; }
+  .btn-row { flex-direction: column; align-items: stretch; }
+}
+
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top">
+      <div>
+        <h1>Squid Mini Games</h1>
+        <div class="subtitle">Choose a game from the home page. Both are ready inside one clean file.</div>
+      </div>
+      <div class="stats">
+        <div class="chip" id="appChip">Home</div>
+      </div>
+    </div><!-- Home Screen -->
+<section id="homeScreen" class="screen active">
+  <div class="home-grid">
+    <div class="card">
+      <h2>💣 Tiles Game</h2>
+      <p>One hidden bomb per row. Pick one tile in each row and try to survive all 5 rounds.</p>
+      <div class="btn-row">
+        <button class="tilebtn" id="openTilesBtn">Open Tiles Game</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🚦 Red Light Green Light</h2>
+      <p>Press Start, move while green, and wait when it flips red. Random switching with sound included.</p>
+      <div class="btn-row">
+        <button class="tilebtn" id="openRlglBtn">Open RLGL Game</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Tiles Game -->
+<section id="tilesScreen" class="screen">
+  <div class="subscreen-title">
+    <h2>💣 Tiles Game</h2>
+    <div class="btn-row">
+      <button class="back" id="tilesBackBtn">Back</button>
+      <button class="go" id="tilesGoBtn">GO</button>
+      <button class="restart" id="tilesResetBtn" disabled>New Game</button>
+    </div>
+  </div>
+
+  <div class="game-panel">
+    <div class="tiles-hud">
+      <div class="chip" id="tilesRowChip">Row: 1 / 5</div>
+      <div class="chip" id="tilesStatusChip">Status: Waiting</div>
+    </div>
+    <div id="tilesMessage" class="message">Press GO to hide the bombs and begin.</div>
+    <div id="tilesBoard" class="tiles-board" aria-label="Tiles board"></div>
+  </div>
+</section>
+
+<!-- RLGL Game -->
+<section id="rlglScreen" class="screen">
+  <div class="subscreen-title">
+    <h2>🚦 Red Light Green Light</h2>
+    <div class="btn-row">
+      <button class="back" id="rlglBackBtn">Back</button>
+      <button class="go" id="rlglStartBtn">Start</button>
+      <button class="restart" id="rlglRestartBtn">Restart</button>
+    </div>
+  </div>
+
+  <div class="game-panel">
+    <div class="rlgl-hud">
+      <div class="chip" id="roundChip">Round: 1</div>
+      <div class="chip" id="stateChip">State: Ready</div>
+    </div>
+    <div id="rlglMessage" class="message">Tap Start to begin. When it turns red, stop and wait for Start again.</div>
+
+    <div class="stage" id="stage">
+      <div class="sky" id="sky"></div>
+      <div class="flash" id="flash"></div>
+      <div class="lamp">
+        <div class="signal green" id="signal">GREEN LIGHT</div>
+        <div class="status" id="rlglStatus">Tap Start to begin. When it turns red, stop and wait for Start again.</div>
+      </div>
+      <div class="runner safe" id="runner" aria-label="Runner"></div>
+      <div class="track"></div>
+      <div class="ground"></div>
+    </div>
+  </div>
+</section>
+
+<div class="note">This is one combined file. You can upload only index.html and run both games from the home page.</div>
+
+  </main>  <script>
+    // ---------- Screen switching ----------
+    const appChip = document.getElementById('appChip');
+    const homeScreen = document.getElementById('homeScreen');
+    const tilesScreen = document.getElementById('tilesScreen');
+    const rlglScreen = document.getElementById('rlglScreen');
+
+    function showScreen(name) {
+      homeScreen.classList.remove('active');
+      tilesScreen.classList.remove('active');
+      rlglScreen.classList.remove('active');
+      if (name === 'home') homeScreen.classList.add('active');
+      if (name === 'tiles') tilesScreen.classList.add('active');
+      if (name === 'rlgl') rlglScreen.classList.add('active');
+      appChip.textContent = name === 'home' ? 'Home' : (name === 'tiles' ? 'Tiles Game' : 'RLGL Game');
+    }
+
+    // ---------- Tiles Game ----------
+    const ROWS = 5;
+    const COLS = 2;
+    const tilesBoard = document.getElementById('tilesBoard');
+    const tilesMessage = document.getElementById('tilesMessage');
+    const tilesRowChip = document.getElementById('tilesRowChip');
+    const tilesStatusChip = document.getElementById('tilesStatusChip');
+    const tilesGoBtn = document.getElementById('tilesGoBtn');
+    const tilesResetBtn = document.getElementById('tilesResetBtn');
+    const tilesBackBtn = document.getElementById('tilesBackBtn');
+
+    let bombs = [];
+    let currentRow = 0;
+    let tilesActive = false;
+    let tilesLocked = false;
+
+    function tMsg(text, accent = false) {
+      tilesMessage.innerHTML = accent ? text : escapeHtml(text);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function updateTilesHud() {
+      tilesRowChip.textContent = `Row: ${Math.min(currentRow + 1, ROWS)} / ${ROWS}`;
+      if (!tilesActive) tilesStatusChip.textContent = 'Status: Waiting';
+      else if (tilesLocked) tilesStatusChip.textContent = 'Status: Revealing';
+      else tilesStatusChip.textContent = 'Status: Playing';
+    }
+
+    function buildTilesBoard() {
+      tilesBoard.innerHTML = '';
+      for (let r = 0; r < ROWS; r++) {
+        const rowLabel = document.createElement('div');
+        rowLabel.className = 'row-label';
+        rowLabel.textContent = `Row ${r + 1}`;
+        tilesBoard.appendChild(rowLabel);
+
+        for (let c = 0; c < COLS; c++) {
+          const tile = document.createElement('button');
+          tile.className = 'tile';
+          tile.type = 'button';
+          tile.dataset.row = r;
+          tile.dataset.col = c;
+          tile.setAttribute('aria-label', `Row ${r + 1} tile ${c + 1}`);
+          tile.innerHTML = '<span class="hint">Pick</span>';
+          tile.addEventListener('click', onTileClick);
+          tilesBoard.appendChild(tile);
+        }
+      }
+    }
+
+    function resetTilesVisuals() {
+      const tiles = [...document.querySelectorAll('.tile')];
+      tiles.forEach(tile => {
+        tile.classList.remove('safe', 'bomb', 'revealed', 'locked');
+        tile.disabled = false;
+        tile.innerHTML = '<span class="hint">Pick</span>';
+      });
+    }
+
+    function lockTiles() {
+      const tiles = [...document.querySelectorAll('.tile')];
+      tiles.forEach(tile => {
+        const row = Number(tile.dataset.row);
+        const activeRow = row === currentRow;
+        tile.classList.toggle('locked', !tilesActive || tilesLocked || !activeRow);
+        tile.disabled = !tilesActive || tilesLocked || !activeRow;
+      });
+    }
+
+    function revealTilesRow(row) {
+      const tiles = [...document.querySelectorAll(`.tile[data-row="${row}"]`)];
+      tiles.forEach(tile => {
+        const col = Number(tile.dataset.col);
+        const isBomb = col === bombs[row];
+        tile.classList.add('revealed');
+        tile.classList.add(isBomb ? 'bomb' : 'safe');
+        tile.innerHTML = isBomb ? '💣' : '✅';
+        tile.disabled = true;
+      });
+    }
+
+    function startTilesGame() {
+      bombs = Array.from({ length: ROWS }, () => Math.floor(Math.random() * COLS));
+      currentRow = 0;
+      tilesActive = true;
+      tilesLocked = false;
+      resetTilesVisuals();
+      lockTiles();
+      updateTilesHud();
+      tilesGoBtn.disabled = true;
+      tilesResetBtn.disabled = false;
+      tMsg('Game started. Choose one tile in each row.');
+    }
+
+    function resetTilesGame() {
+      currentRow = 0;
+      tilesActive = true;
+      tilesLocked = false;
+      resetTilesVisuals();
+      lockTiles();
+      updateTilesHud();
+      tilesGoBtn.disabled = true;
+      tilesResetBtn.disabled = false;
+      tMsg('Fresh round started. Same hidden layout is gone, new bombs are hidden.');
+    }
+
+    function endTilesGame() {
+      tilesActive = false;
+      tilesGoBtn.disabled = false;
+      tilesResetBtn.disabled = true;
+      lockTiles();
+      updateTilesHud();
+    }
+
+    function onTileClick(e) {
+      if (!tilesActive || tilesLocked) return;
+      const tile = e.currentTarget;
+      const row = Number(tile.dataset.row);
+      const col = Number(tile.dataset.col);
+      if (row !== currentRow) return;
+
+      tilesLocked = true;
+      updateTilesHud();
+      lockTiles();
+      revealTilesRow(row);
+
+      if (col === bombs[row]) {
+        tMsg(`Boom! You hit the bomb on row ${row + 1}. Press New Game to try again.`, true);
+        tilesStatusChip.textContent = 'Status: Eliminated';
+        endTilesGame();
+        return;
+      }
+
+      tMsg(`Safe! Row ${row + 1} cleared. Move to the next row.`);
+      currentRow += 1;
+      tilesLocked = false;
+
+      if (currentRow >= ROWS) {
+        tMsg('<span class="winner">Winner!</span> You cleared every row.', true);
+        tilesStatusChip.textContent = 'Status: Winner';
+        endTilesGame();
+        return;
+      }
+
+      updateTilesHud();
+      lockTiles();
+    }
+
+    // ---------- RLGL Game ----------
+    const sky = document.getElementById('sky');
+    const flash = document.getElementById('flash');
+    const signal = document.getElementById('signal');
+    const rlglStatus = document.getElementById('rlglStatus');
+    const rlglMessage = document.getElementById('rlglMessage');
+    const stateChip = document.getElementById('stateChip');
+    const roundChip = document.getElementById('roundChip');
+    const runner = document.getElementById('runner');
+    const stage = document.getElementById('stage');
+    const rlglStartBtn = document.getElementById('rlglStartBtn');
+    const rlglRestartBtn = document.getElementById('rlglRestartBtn');
+    const rlglBackBtn = document.getElementById('rlglBackBtn');
+
+    let rlglState = 'ready';
+    let round = 1;
+    let timer = null;
+    let audioCtx = null;
+    let soundLock = false;
+
+    function clearCycle() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playRedSound() {
+      if (soundLock) return;
+      soundLock = true;
+      const ctx = ensureAudio();
+      if (!ctx) {
+        soundLock = false;
+        return;
+      }
+      const now = ctx.currentTime;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      osc1.type = 'sine';
+      osc2.type = 'triangle';
+      osc1.frequency.setValueAtTime(180, now);
+      osc1.frequency.exponentialRampToValueAtTime(110, now + 0.45);
+      osc2.frequency.setValueAtTime(360, now);
+      osc2.frequency.exponentialRampToValueAtTime(220, now + 0.45);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(240, now + 0.5);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.6);
+      osc2.stop(now + 0.6);
+      setTimeout(() => { soundLock = false; }, 650);
+    }
+
+    function pulseFlash() {
+      flash.classList.add('show');
+      setTimeout(() => flash.classList.remove('show'), 120);
+    }
+
+    function setRlglState(next) {
+      rlglState = next;
+      stateChip.textContent = `State: ${next.charAt(0).toUpperCase() + next.slice(1)}`;
+      roundChip.textContent  appearance: none;
   border: none;
   border-radius: 14px;
   padding: 12px 18px;
